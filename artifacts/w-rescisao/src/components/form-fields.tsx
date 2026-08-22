@@ -1,5 +1,5 @@
 import { Info } from 'lucide-react';
-import type { InputHTMLAttributes, ReactNode } from 'react';
+import { useEffect, useState, type ChangeEvent, type InputHTMLAttributes, type ReactNode } from 'react';
 
 export function Field({ label, hint, error, children }: { label: string; hint?: string; error?: string; children: ReactNode }) {
   return <div className="space-y-2"><div className="flex items-baseline justify-between gap-3"><label className="text-sm font-semibold text-foreground">{label}</label>{hint && <span className="text-[11px] text-muted-foreground">{hint}</span>}</div>{children}{error && <p className="text-xs text-destructive" role="alert">{error}</p>}</div>;
@@ -9,8 +9,36 @@ export function Input({ className = '', ...props }: InputHTMLAttributes<HTMLInpu
   return <input {...props} className={`h-12 w-full rounded-xl border border-input bg-background/70 px-3.5 text-sm text-foreground outline-none transition placeholder:text-muted-foreground/60 focus:border-primary focus:ring-2 focus:ring-primary/20 ${className}`} />;
 }
 
+function formatCurrencyInput(value: string | number | readonly string[] | undefined) {
+  if (value === undefined || value === '' || (typeof value === 'number' && value === 0)) return '';
+  const digits = String(value).replace(/\D/g, '');
+  if (!digits) return '';
+  const cents = Number(digits) / 100;
+  return new Intl.NumberFormat('pt-BR', {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  }).format(cents);
+}
+
 export function CurrencyInput({ value, onChange, ...props }: InputHTMLAttributes<HTMLInputElement>) {
-  return <div className="relative"><span className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 font-mono text-xs text-muted-foreground">R$</span><Input {...props} value={value} onChange={onChange} inputMode="decimal" className="pl-10" /></div>;
+  const [displayValue, setDisplayValue] = useState(() => formatCurrencyInput(value));
+
+  useEffect(() => {
+    setDisplayValue(formatCurrencyInput(value));
+  }, [value]);
+
+  const handleChange = (event: ChangeEvent<HTMLInputElement>) => {
+    const digits = event.target.value.replace(/\D/g, '');
+    const numericValue = digits ? (Number(digits) / 100).toFixed(2) : '';
+    setDisplayValue(digits ? formatCurrencyInput(digits) : '');
+    onChange?.({
+      ...event,
+      target: { ...event.target, value: numericValue },
+      currentTarget: { ...event.currentTarget, value: numericValue },
+    });
+  };
+
+  return <div className="relative"><span className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 font-mono text-xs text-muted-foreground">R$</span><Input {...props} value={displayValue} onChange={handleChange} inputMode="numeric" autoComplete="off" className="pl-10" /></div>;
 }
 
 export function Help({ children }: { children: ReactNode }) {
