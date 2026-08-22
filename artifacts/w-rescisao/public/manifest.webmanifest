@@ -1,0 +1,19 @@
+{
+  "name": "W Rescisão",
+  "short_name": "WRescisão",
+  "description": "Calculadora transparente de rescisão trabalhista CLT.",
+  "lang": "pt-BR",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#08111f",
+  "theme_color": "#08111f",
+  "icons": [
+    {
+      "src": "/favicon.svg",
+      "sizes": "180x180",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

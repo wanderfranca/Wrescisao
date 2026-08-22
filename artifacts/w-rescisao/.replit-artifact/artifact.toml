@@ -1,0 +1,28 @@
+kind = "web"
+previewPath = "/"
+title = "W Rescisão"
+description = "Calculadora client-side de rescisão trabalhista CLT, com estimativa transparente, memória de cálculo, privacidade local e experiência preparada para PWA e GitHub Pages."
+version = "1.0.0"
+id = "artifacts/w-rescisao"
+router = "path"
+
+[[services]]
+name = "web"
+paths = [ "/" ]
+localPort = 23784
+
+[services.development]
+run = "pnpm --filter @workspace/w-rescisao run dev"
+
+[services.production]
+build = [ "pnpm", "--filter", "@workspace/w-rescisao", "run", "build" ]
+serve = "static"
+publicDir = "artifacts/w-rescisao/dist/public"
+
+[[services.production.rewrites]]
+from = "/*"
+to = "/index.html"
+
+[services.env]
+PORT = "23784"
+BASE_PATH = "/"
