@@ -7,8 +7,10 @@ import { calculate, formatBRL, formatDateBR, initialSimulation, reasonOptions, t
 
 type Screen = 'home' | 'simulator' | 'calculating' | 'result';
 type HistoryItem = { id: string; createdAt: string; data: SimulationData; result: CalculationResult };
+type Draft = { screen: Screen; step: number; data: SimulationData; result: CalculationResult | null };
 
 const STORAGE_KEY = 'w-rescisao-historico-v1';
+const DRAFT_KEY = 'w-rescisao-rascunho-v1';
 
 function readHistory(): HistoryItem[] {
   try { return JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]') as HistoryItem[]; } catch { return []; }
@@ -19,15 +21,27 @@ function saveHistory(item: HistoryItem) {
   localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
 }
 
+function readDraft(): Draft | null {
+  try {
+    const saved = JSON.parse(localStorage.getItem(DRAFT_KEY) || 'null') as Draft | null;
+    return saved?.data && saved.screen !== 'calculating' ? saved : null;
+  } catch {
+    return null;
+  }
+}
+
 export default function Home() {
-  const [screen, setScreen] = useState<Screen>('home');
-  const [step, setStep] = useState(0);
-  const [data, setData] = useState<SimulationData>(initialSimulation);
-  const [result, setResult] = useState<CalculationResult | null>(null);
+  const [screen, setScreen] = useState<Screen>(() => readDraft()?.screen || 'home');
+  const [step, setStep] = useState(() => readDraft()?.step || 0);
+  const [data, setData] = useState<SimulationData>(() => readDraft()?.data || initialSimulation());
+  const [result, setResult] = useState<CalculationResult | null>(() => readDraft()?.result || null);
   const [history, setHistory] = useState<HistoryItem[]>([]);
   const [errors, setErrors] = useState<Record<string, string>>({});
 
   useEffect(() => setHistory(readHistory()), []);
+  useEffect(() => {
+    if (screen !== 'home') localStorage.setItem(DRAFT_KEY, JSON.stringify({ screen, step, data, result } satisfies Draft));
+  }, [screen, step, data, result]);
   useEffect(() => {
     if (screen !== 'calculating') return;
     const timer = window.setTimeout(() => {
@@ -50,6 +64,7 @@ export default function Home() {
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
   const reset = () => {
+    localStorage.removeItem(DRAFT_KEY);
     setData(initialSimulation()); setResult(null); setStep(0); setErrors({}); setScreen('simulator');
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
