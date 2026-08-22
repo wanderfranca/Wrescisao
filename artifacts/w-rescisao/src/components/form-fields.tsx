@@ -11,6 +11,12 @@ export function Input({ className = '', ...props }: InputHTMLAttributes<HTMLInpu
 
 function formatCurrencyInput(value: string | number | readonly string[] | undefined) {
   if (value === undefined || value === '' || (typeof value === 'number' && value === 0)) return '';
+  if (typeof value === 'number' && Number.isFinite(value)) {
+    return new Intl.NumberFormat('pt-BR', {
+      minimumFractionDigits: 2,
+      maximumFractionDigits: 2,
+    }).format(value);
+  }
   const digits = String(value).replace(/\D/g, '');
   if (!digits) return '';
   const cents = Number(digits) / 100;
