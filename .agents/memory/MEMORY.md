@@ -1,0 +1,1 @@
+- [Authenticated persistence](auth-persistence.md) — Clerk sessions identify PostgreSQL-backed profiles, jobs, and simulation history while the free calculator stays public.

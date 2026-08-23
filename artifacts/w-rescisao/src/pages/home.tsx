@@ -1,4 +1,6 @@
 import { useEffect, useState, type ReactNode } from 'react';
+import { useAuth, useUser } from '@clerk/react';
+import { Link } from 'wouter';
 import { ArrowLeft, ArrowRight, Check, ChevronDown, CircleHelp, Coins, FileText, History, Info, LayoutGrid, LoaderCircle, LockKeyhole, Minus, Plus, Printer, RotateCcw, Scale, Share2, WalletCards } from 'lucide-react';
 import { Brand, PrivacyNote } from '@/components/brand';
 import { CurrencyInput, Field, Help, Input, Toggle } from '@/components/form-fields';
@@ -31,6 +33,7 @@ function readDraft(): Draft | null {
 }
 
 export default function Home() {
+  const { isSignedIn } = useAuth();
   const [screen, setScreen] = useState<Screen>(() => readDraft()?.screen || 'home');
   const [step, setStep] = useState(() => readDraft()?.step || 0);
   const [data, setData] = useState<SimulationData>(() => readDraft()?.data || initialSimulation());
@@ -47,12 +50,15 @@ export default function Home() {
     const timer = window.setTimeout(() => {
       const next = calculate(data);
       setResult(next);
-      saveHistory({ id: `${Date.now()}`, createdAt: new Date().toISOString(), data, result: next });
+       saveHistory({ id: `${Date.now()}`, createdAt: new Date().toISOString(), data, result: next });
+       if (isSignedIn) {
+         fetch('/api/simulations', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ data, result: next }) }).catch(() => undefined);
+       }
       setHistory(readHistory());
       setScreen('result');
     }, 1050);
     return () => window.clearTimeout(timer);
-  }, [screen, data]);
+  }, [screen, data, isSignedIn]);
 
   const update = <K extends keyof SimulationData>(key: K, value: SimulationData[K]) => setData((current) => ({ ...current, [key]: value }));
   const start = (from?: HistoryItem) => {
@@ -94,9 +100,11 @@ export default function Home() {
 }
 
 function TopBar({ back, onBack, label = 'estimativa pessoal' }: { back?: boolean; onBack?: () => void; label?: string }) {
+  const { isSignedIn } = useAuth();
+  const { user } = useUser();
   return <header className="mx-auto flex w-full max-w-6xl items-center justify-between px-5 py-5 sm:px-8">
     <div className="flex items-center gap-3">{back && <button onClick={onBack} aria-label="Voltar" data-testid="button-back" className="focus-ring mr-1 rounded-lg p-1.5 text-muted-foreground hover:bg-secondary hover:text-foreground"><ArrowLeft className="h-4 w-4" /></button>}<Brand /></div>
-    <span className="hidden rounded-full border border-border px-3 py-1.5 font-mono text-[10px] uppercase tracking-[.14em] text-muted-foreground sm:block">{label}</span>
+    <div className="flex items-center gap-3"><span className="hidden rounded-full border border-border px-3 py-1.5 font-mono text-[10px] uppercase tracking-[.14em] text-muted-foreground sm:block">{label}</span>{isSignedIn ? <Link href="/conta" className="rounded-lg border border-primary/40 px-3 py-2 text-xs font-semibold text-primary hover:bg-primary/10">{user?.firstName || 'Minha conta'}</Link> : <div className="flex items-center gap-2"><Link href="/sign-in" className="text-xs font-semibold text-muted-foreground hover:text-foreground">Entrar</Link><Link href="/sign-up" className="rounded-lg border border-primary/40 px-3 py-2 text-xs font-semibold text-primary hover:bg-primary/10">Criar conta</Link></div>}</div>
   </header>;
 }
 
@@ -108,7 +116,7 @@ function Landing({ history, onStart, onOpenHistory }: { history: HistoryItem[]; 
         <div className="rise-in">
           <div className="mb-6 inline-flex items-center gap-2 rounded-full border border-primary/30 bg-primary/10 px-3 py-1.5 font-mono text-[10px] uppercase tracking-[.13em] text-primary"><span className="h-1.5 w-1.5 rounded-full bg-primary" /> cálculo no seu tempo</div>
           <h1 className="max-w-2xl font-serif text-[clamp(3rem,9vw,6.6rem)] font-bold leading-[.92] tracking-[-.065em] text-foreground">Entenda o que<br /><span className="text-primary">fica para você.</span></h1>
-          <p className="mt-8 max-w-lg text-base leading-relaxed text-muted-foreground sm:text-lg">Uma estimativa clara das verbas da sua rescisão CLT — sem juridiquês, sem cadastro e sem enviar seus dados para lugar nenhum.</p>
+           <p className="mt-8 max-w-lg text-base leading-relaxed text-muted-foreground sm:text-lg">Uma estimativa clara das verbas da sua rescisão CLT — sem juridiquês. Use sem cadastro ou crie uma conta para guardar empregos e histórico com segurança.</p>
           <div className="mt-9 flex flex-col items-start gap-4 sm:flex-row sm:items-center"><button onClick={onStart} data-testid="button-start-simulation" className="focus-ring group inline-flex h-13 items-center gap-4 rounded-xl bg-primary px-5 py-3.5 text-sm font-bold text-primary-foreground shadow-[0_14px_32px_hsl(var(--primary)/.2)] transition hover:-translate-y-0.5">Começar estimativa <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-1" /></button><span className="font-mono text-[10px] uppercase tracking-[.1em] text-muted-foreground">leva cerca de 2 minutos</span></div>
         </div>
         <div className="rise-in-delay relative">
