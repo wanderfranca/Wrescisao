@@ -15,6 +15,7 @@ import {
   useLocation,
   Router as WouterRouter,
 } from 'wouter';
+import Master from '@/pages/master';
 
 const queryClient = new QueryClient();
 const basePath = import.meta.env.BASE_URL.replace(/\/$/, '');
@@ -49,6 +50,7 @@ function Router() {
         <Route path="/sign-in/*?" component={() => <AuthPage type="signIn" />} />
         <Route path="/sign-up/*?" component={() => <AuthPage type="signUp" />} />
         <Route path="/conta" component={Account} />
+        <Route path="/master" component={Master} />
         <Route path="/" component={() => isSignedIn ? <Home /> : <Home />} />
         <Route component={NotFound} />
       </Switch>

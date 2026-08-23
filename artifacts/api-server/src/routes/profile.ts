@@ -1,5 +1,5 @@
 import { Router, type Request, type Response } from "express";
-import { getAuth } from "@clerk/express";
+import { clerkClient, getAuth } from "@clerk/express";
 import { and, desc, eq, isNull } from "drizzle-orm";
 import { db, employments, simulations, userProfiles } from "@workspace/db";
 
@@ -97,7 +97,7 @@ router.post("/simulations", requireAuth, async (req, res) => {
 });
 
 router.get("/master/users", requireAuth, requireMaster, async (_req, res) => {
-  const users = await db.select().from(userProfiles).where(isNull(userProfiles.deletedAt)).orderBy(desc(userProfiles.updatedAt));
+  const users = await db.select().from(userProfiles).orderBy(desc(userProfiles.updatedAt));
   const jobs = await db.select().from(employments);
   const history = await db.select().from(simulations).orderBy(desc(simulations.createdAt));
   return res.json({ users, employments: jobs, simulations: history });
@@ -107,7 +107,41 @@ router.patch("/master/users/:id", requireAuth, requireMaster, async (req, res) =
   const patch: Record<string, unknown> = {};
   for (const key of ["name", "email", "phone", "cpf", "isBlocked"]) if (key in (req.body ?? {})) patch[key] = req.body[key];
   if ("cpf" in patch && !validCpf(patch.cpf)) return res.status(400).json({ error: "CPF inválido." });
-  const user = (await db.update(userProfiles).set({ ...patch, updatedAt: new Date() }).where(eq(userProfiles.id, String(req.params.id))).returning())[0];
+  const existing = (await db.select().from(userProfiles).where(eq(userProfiles.id, String(req.params.id))).limit(1))[0];
+  if (!existing) return res.status(404).json({ error: "Usuário não encontrado." });
+  if ("email" in patch && (!String(patch.email).includes("@") || String(patch.email).length > 254)) {
+    return res.status(400).json({ error: "E-mail inválido." });
+  }
+  if ("isBlocked" in patch && typeof patch.isBlocked !== "boolean") {
+    return res.status(400).json({ error: "O status de bloqueio é inválido." });
+  }
+  try {
+    if (patch.isBlocked === true) await clerkClient.users.banUser(existing.clerkUserId);
+    if (patch.isBlocked === false) await clerkClient.users.unbanUser(existing.clerkUserId);
+    if ("name" in patch) {
+      await clerkClient.users.updateUser(existing.clerkUserId, {
+        ...(patch.name ? { firstName: String(patch.name).trim() } : {}),
+      });
+    }
+    if (patch.email) {
+      await clerkClient.emailAddresses.createEmailAddress({
+        userId: existing.clerkUserId,
+        emailAddress: String(patch.email).trim().toLowerCase(),
+        verified: true,
+        primary: true,
+      });
+    }
+  } catch (error) {
+    req.log?.error?.({ error }, "Clerk admin update failed");
+    return res.status(502).json({ error: "Não foi possível atualizar a conta no Clerk." });
+  }
+  const user = (await db.update(userProfiles).set({
+    ...patch,
+    ...(patch.email ? { email: String(patch.email).trim().toLowerCase() } : {}),
+    ...(patch.name ? { name: String(patch.name).trim() } : {}),
+    ...(patch.cpf ? { cpf: String(patch.cpf).replace(/\D/g, "") } : {}),
+    updatedAt: new Date(),
+  }).where(eq(userProfiles.id, String(req.params.id))).returning())[0];
   if (!user) return res.status(404).json({ error: "Usuário não encontrado." });
   return res.json({ user });
 });
@@ -118,4 +152,38 @@ router.delete("/master/users/:id", requireAuth, requireMaster, async (req, res) 
   return res.json({ user });
 });
 
+router.post("/master/users/:id/actions", requireAuth, requireMaster, async (req, res) => {
+  const profile = (await db.select().from(userProfiles).where(eq(userProfiles.id, String(req.params.id))).limit(1))[0];
+  if (!profile || profile.deletedAt) return res.status(404).json({ error: "Usuário não encontrado." });
+  const action = req.body?.action;
+  try {
+    if (action === "change_email") {
+      const email = String(req.body?.email ?? "").trim().toLowerCase();
+      if (!email.includes("@") || email.length > 254) return res.status(400).json({ error: "E-mail inválido." });
+      await clerkClient.emailAddresses.createEmailAddress({ userId: profile.clerkUserId, emailAddress: email, verified: true, primary: true });
+      const user = (await db.update(userProfiles).set({ email, updatedAt: new Date() }).where(eq(userProfiles.id, profile.id)).returning())[0];
+      return res.json({ message: "E-mail alterado no Clerk.", user });
+    }
+    if (action === "change_password") {
+      const password = String(req.body?.password ?? "");
+      if (password.length < 8) return res.status(400).json({ error: "A nova senha deve ter ao menos 8 caracteres." });
+      const user = await clerkClient.users.updateUser(profile.clerkUserId, { password, signOutOfOtherSessions: true });
+      return res.json({ message: "Senha alterada no Clerk e sessões anteriores encerradas.", user: { id: profile.id, email: user.primaryEmailAddress?.emailAddress ?? profile.email } });
+    }
+    if (action === "send_reset") {
+      const email = profile.email;
+      await clerkClient.emails.create({
+        to: { address: email },
+        from: { address: process.env.CLERK_FROM_EMAIL ?? "noreply@wrescisao.com.br" },
+        subject: "Redefina sua senha no W Rescisão",
+        text: `Olá, ${profile.name}. Acesse o W Rescisão e use a opção "Esqueci minha senha" para criar uma nova senha com segurança.`,
+      });
+      return res.json({ message: `Instruções de redefinição enviadas para ${email}.` });
+    }
+    return res.status(400).json({ error: "Ação administrativa inválida." });
+  } catch (error) {
+    req.log?.error?.({ error, action }, "Clerk admin action failed");
+    return res.status(502).json({ error: "A API administrativa do Clerk não concluiu a operação." });
+  }
+});
 export default router;
