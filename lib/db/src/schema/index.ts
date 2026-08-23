@@ -24,7 +24,7 @@ export const employments = pgTable("employments", {
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
 }, (table) => ({
-  profileEmploymentKey: unique().on(table.id, table.profileId),
+  profileEmploymentKey: unique("employments_id_profile_id_unique").on(table.id, table.profileId),
 }));
 
 export const simulations = pgTable("simulations", {

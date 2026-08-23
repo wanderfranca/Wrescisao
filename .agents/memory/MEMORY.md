@@ -1,1 +1,2 @@
 - [Authenticated persistence](auth-persistence.md) — Clerk sessions identify PostgreSQL-backed profiles, jobs, and simulation history while the free calculator stays public.
+- [Composite foreign keys](composite-foreign-keys.md) — Drizzle/PostgreSQL may require the referenced composite unique constraint to exist before applying the foreign key.
