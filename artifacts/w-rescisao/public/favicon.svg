@@ -1,3 +1,16 @@
 <svg width="180" height="180" viewBox="0 0 180 180" fill="none" xmlns="http://www.w3.org/2000/svg">
-<rect width="180" height="180" rx="36" fill="#28E1F2"/>
+  <defs>
+    <linearGradient id="g" x1="30" y1="22" x2="150" y2="158" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#7CF7FF"/>
+      <stop offset=".55" stop-color="#28E1F2"/>
+      <stop offset="1" stop-color="#A78BFA"/>
+    </linearGradient>
+    <filter id="glow" x="-30%" y="-30%" width="160%" height="160%">
+      <feGaussianBlur stdDeviation="5" result="blur"/>
+      <feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+  </defs>
+  <rect width="180" height="180" rx="40" fill="#08111F"/>
+  <path d="M34 44 57 137h16l24-57 24 57h16l23-93" fill="none" stroke="url(#g)" stroke-linecap="round" stroke-linejoin="round" stroke-width="13" filter="url(#glow)"/>
+  <path d="M140 29v17M131.5 37.5h17" stroke="#A78BFA" stroke-linecap="round" stroke-width="6"/>
 </svg>

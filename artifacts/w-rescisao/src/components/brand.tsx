@@ -3,11 +3,21 @@ import { ArrowUpRight, ShieldCheck } from 'lucide-react';
 export function Brand({ compact = false }: { compact?: boolean }) {
   return (
     <div className="flex items-center gap-3" data-testid="brand-w-rescisao">
-      <div className="relative flex h-9 w-9 items-center justify-center rounded-[11px] bg-primary text-primary-foreground shadow-[0_8px_24px_hsl(var(--primary)/.2)]">
-        <span className="font-serif text-xl font-bold leading-none">W</span>
-        <span className="absolute -right-1 -top-1 h-2.5 w-2.5 rounded-full border-2 border-background bg-accent" />
+      <div className="neon-logo relative flex h-10 w-10 items-center justify-center rounded-[12px] text-primary-foreground" aria-label="Logo WRescisão">
+        <svg viewBox="0 0 40 40" className="absolute inset-0 h-full w-full" aria-hidden="true">
+          <defs>
+            <linearGradient id="neon-w-gradient" x1="5" y1="4" x2="35" y2="36" gradientUnits="userSpaceOnUse">
+              <stop stopColor="#7CF7FF" />
+              <stop offset=".55" stopColor="#28E1F2" />
+              <stop offset="1" stopColor="#A78BFA" />
+            </linearGradient>
+          </defs>
+          <path d="M7 8.5 12.4 31h3.8L20 17.2 23.8 31h3.8L33 8.5" fill="none" stroke="url(#neon-w-gradient)" strokeLinecap="round" strokeLinejoin="round" strokeWidth="3.2" />
+          <path d="M30.5 5.5v4M28.5 7.5h4" stroke="#A78BFA" strokeLinecap="round" strokeWidth="1.4" />
+        </svg>
+        <span className="relative z-10 font-serif text-[17px] font-bold leading-none text-white">W</span>
       </div>
-      {!compact && <div><div className="font-serif text-[15px] font-bold tracking-tight text-foreground">W Rescisão</div><div className="font-mono text-[9px] uppercase tracking-[.16em] text-muted-foreground">clareza no fim do contrato</div></div>}
+      {!compact && <div><div className="font-serif text-[15px] font-bold tracking-tight text-foreground">WRescisão</div><div className="font-mono text-[9px] uppercase tracking-[.16em] text-muted-foreground">clareza no fim do contrato</div></div>}
     </div>
   );
 }

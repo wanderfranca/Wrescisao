@@ -393,6 +393,11 @@
     hsl(var(--background));
 }
 
+.neon-logo {
+  background: radial-gradient(circle at 50% 50%, hsl(188 100% 60% / .18), transparent 68%);
+  filter: drop-shadow(0 0 5px hsl(188 100% 60% / .55)) drop-shadow(0 0 16px hsl(256 88% 76% / .18));
+}
+
 .grain::after {
   content: "";
   position: fixed;
