@@ -437,7 +437,7 @@
     --card-foreground: 222 44% 12%;
     --border: 215 25% 84%;
     --card-border: 215 25% 84%;
-    --muted-foreground: 215 16% 40%;
+    --muted-foreground: 222 24% 28%;
     --primary: 188 85% 34%;
     --primary-foreground: 0 0% 100%;
     --accent: 256 55% 45%;
@@ -509,6 +509,24 @@
     background: #f2efff !important;
     color: #30265f !important;
     border-top: 1px solid #b8c5d4;
+  }
+
+  .instrument-shell .text-muted-foreground {
+    color: #334155 !important;
+  }
+
+  .instrument-shell .text-foreground,
+  .instrument-shell .text-primary,
+  .instrument-shell .text-accent {
+    color: #122944 !important;
+  }
+
+  .instrument-shell .opacity-45 {
+    opacity: 1 !important;
+  }
+
+  .instrument-shell .font-mono {
+    letter-spacing: .01em;
   }
 
   .instrument-shell section + div {
