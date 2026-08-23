@@ -93,7 +93,12 @@ router.put("/employments/:id", requireAuth, async (req, res) => {
 router.post("/simulations", requireAuth, async (req, res) => {
   const profile = (await db.select().from(userProfiles).where(eq(userProfiles.clerkUserId, (req as any).userId)).limit(1))[0];
   if (!profile || profile.isBlocked || profile.deletedAt) return res.status(403).json({ error: "Perfil indisponível." });
-  const simulation = (await db.insert(simulations).values({ profileId: profile.id, employmentId: req.body?.employmentId || null, data: req.body?.data ?? {}, result: req.body?.result ?? {} }).returning())[0];
+  const employmentId = req.body?.employmentId ? String(req.body.employmentId) : null;
+  if (employmentId) {
+    const employment = (await db.select({ id: employments.id }).from(employments).where(and(eq(employments.id, employmentId), eq(employments.profileId, profile.id))).limit(1))[0];
+    if (!employment) return res.status(404).json({ error: "Emprego não encontrado neste perfil." });
+  }
+  const simulation = (await db.insert(simulations).values({ profileId: profile.id, employmentId, data: req.body?.data ?? {}, result: req.body?.result ?? {} }).returning())[0];
   return res.status(201).json({ simulation });
 });
 

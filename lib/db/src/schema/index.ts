@@ -1,4 +1,4 @@
-import { boolean, integer, jsonb, numeric, pgTable, text, timestamp, uuid, date, unique } from "drizzle-orm/pg-core";
+import { boolean, date, foreignKey, integer, jsonb, numeric, pgTable, text, timestamp, unique, uuid } from "drizzle-orm/pg-core";
 
 export const userProfiles = pgTable("user_profiles", {
   id: uuid("id").defaultRandom().primaryKey(),
@@ -23,7 +23,9 @@ export const employments = pgTable("employments", {
   fgtsBlockedAmount: numeric("fgts_blocked_amount", { precision: 12, scale: 2 }).notNull().default("0"),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
-});
+}, (table) => ({
+  profileEmploymentKey: unique().on(table.id, table.profileId),
+}));
 
 export const simulations = pgTable("simulations", {
   id: uuid("id").defaultRandom().primaryKey(),
@@ -32,7 +34,12 @@ export const simulations = pgTable("simulations", {
   data: jsonb("data").notNull(),
   result: jsonb("result").notNull(),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
-});
+}, (table) => ({
+  employmentBelongsToProfile: foreignKey({
+    columns: [table.employmentId, table.profileId],
+    foreignColumns: [employments.id, employments.profileId],
+  }),
+}));
 
 export const apiSettings = pgTable("api_settings", {
   id: integer("id").primaryKey().default(1),

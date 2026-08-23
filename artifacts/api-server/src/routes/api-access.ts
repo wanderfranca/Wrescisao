@@ -39,28 +39,35 @@ async function authenticate(req: Request, res: Response) {
   const limit = found.key.dailyLimit ?? settings?.dailyLimit ?? DEFAULT_LIMIT;
   const timeZone = settings?.timezone ?? "America/Sao_Paulo";
   const usageDate = todayIn(timeZone);
-  const used = (await db.select().from(apiUsage).where(and(eq(apiUsage.apiKeyId, found.key.id), eq(apiUsage.usageDate, usageDate))).limit(1))[0];
-  if ((used?.count ?? 0) >= limit) {
-    res.setHeader("Retry-After", "86400");
-    res.status(429).json({ error: "Limite diário de consultas atingido.", code: "daily_limit_exceeded", limit, used: used?.count ?? 0, usageDate });
-    return null;
-  }
-  await db.insert(apiUsage).values({ apiKeyId: found.key.id, usageDate, count: 1 }).onConflictDoUpdate({
+  const usage = (await db.insert(apiUsage).values({ apiKeyId: found.key.id, usageDate, count: 1 }).onConflictDoUpdate({
     target: [apiUsage.apiKeyId, apiUsage.usageDate],
     set: { count: sql`${apiUsage.count} + 1` },
-  });
+    // The update predicate is evaluated while holding the row lock, so
+    // concurrent requests cannot reserve more than the configured limit.
+    setWhere: sql`${apiUsage.count} < ${limit}`,
+  }).returning({ count: apiUsage.count }))[0];
+  if (!usage) {
+    const used = (await db.select({ count: apiUsage.count }).from(apiUsage).where(and(eq(apiUsage.apiKeyId, found.key.id), eq(apiUsage.usageDate, usageDate))).limit(1))[0];
+    res.setHeader("Retry-After", "86400");
+    res.status(429).json({ error: "Limite diário de consultas atingido.", code: "daily_limit_exceeded", limit, used: used?.count ?? limit, usageDate });
+    return null;
+  }
   await db.update(apiKeys).set({ lastUsedAt: new Date() }).where(eq(apiKeys.id, found.key.id));
-  return { profile: found.profile, key: found.key, limit, used: (used?.count ?? 0) + 1, usageDate };
+  return { profile: found.profile, key: found.key, limit, used: usage.count, usageDate };
 }
 
 router.get("/v1/me/rescisao", async (req, res) => {
   const access = await authenticate(req, res);
   if (!access) return;
   const jobs = await db.select().from(employments).where(eq(employments.profileId, access.profile.id));
-  const history = await db.select().from(simulations).where(eq(simulations.profileId, access.profile.id)).orderBy(sql`${simulations.createdAt} DESC`).limit(30);
   const employmentId = typeof req.query.employmentId === "string" ? req.query.employmentId : null;
-  const selectedEmployment = employmentId ? jobs.find((job) => job.id === employmentId) : jobs[0] ?? null;
-  const selectedHistory = employmentId ? history.filter((item) => item.employmentId === employmentId) : history;
+  const history = await db.select().from(simulations).where(
+    employmentId
+      ? and(eq(simulations.profileId, access.profile.id), eq(simulations.employmentId, employmentId))
+      : eq(simulations.profileId, access.profile.id),
+  ).orderBy(sql`${simulations.createdAt} DESC`).limit(30);
+  const selectedEmployment = employmentId ? jobs.find((job) => job.id === employmentId) ?? null : jobs[0] ?? null;
+  const selectedHistory = history;
   return res.json({
     apiVersion: "v1",
     generatedAt: new Date().toISOString(),
