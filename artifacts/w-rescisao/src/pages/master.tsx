@@ -65,6 +65,9 @@ type MasterPayload = {
   simulations?: Simulation[];
 };
 
+type ApiKeySummary = { id: string; profileId: string; name: string; keyPrefix: string; dailyLimit: number | null; revokedAt?: string | null; createdAt?: string; lastUsedAt?: string | null };
+type ApiSettingsPayload = { settings: { dailyLimit: number; timezone: string }; keys: ApiKeySummary[] };
+
 type UserDraft = {
   name: string;
   email: string;
@@ -128,6 +131,71 @@ function formatCurrency(value?: number | string | null) {
 
 function hasValue(value: unknown): value is Record<string, unknown> {
   return Boolean(value && typeof value === 'object' && !Array.isArray(value));
+}
+
+function ApiAccessPanel({ users }: { users: MasterUser[] }) {
+  const [payload, setPayload] = useState<ApiSettingsPayload | null>(null);
+  const [limit, setLimit] = useState('30');
+  const [timezone, setTimezone] = useState('America/Sao_Paulo');
+  const [profileId, setProfileId] = useState('');
+  const [keyName, setKeyName] = useState('Integração IA');
+  const [secret, setSecret] = useState('');
+  const [status, setStatus] = useState('');
+  const [busy, setBusy] = useState(false);
+
+  const load = useCallback(async () => {
+    try {
+      const next = await apiRequest<ApiSettingsPayload>('/api/master/api-settings');
+      setPayload(next);
+      setLimit(String(next.settings.dailyLimit));
+      setTimezone(next.settings.timezone);
+      if (!profileId && users[0]) setProfileId(String(users[0].id));
+    } catch (error) {
+      setStatus(error instanceof Error ? error.message : 'Não foi possível carregar a configuração da API.');
+    }
+  }, [profileId, users]);
+
+  useEffect(() => { void load(); }, [load]);
+
+  const saveSettings = async () => {
+    setBusy(true);
+    try {
+      await apiRequest('/api/master/api-settings', { method: 'PATCH', body: JSON.stringify({ dailyLimit: Number(limit), timezone }) });
+      setStatus('Limite diário atualizado.');
+      await load();
+    } catch (error) {
+      setStatus(error instanceof Error ? error.message : 'Não foi possível salvar o limite.');
+    } finally { setBusy(false); }
+  };
+
+  const createKey = async () => {
+    if (!profileId) return setStatus('Selecione um perfil para vincular a chave.');
+    setBusy(true);
+    try {
+      const result = await apiRequest<{ secret: string; warning: string }>('/api/master/api-keys', { method: 'POST', body: JSON.stringify({ profileId, name: keyName }) });
+      setSecret(result.secret);
+      setStatus(result.warning);
+      await load();
+    } catch (error) {
+      setStatus(error instanceof Error ? error.message : 'Não foi possível criar a chave.');
+    } finally { setBusy(false); }
+  };
+
+  const revoke = async (id: string) => {
+    setBusy(true);
+    try { await apiRequest(`/api/master/api-keys/${id}`, { method: 'DELETE' }); setStatus('Chave revogada.'); await load(); }
+    catch (error) { setStatus(error instanceof Error ? error.message : 'Não foi possível revogar a chave.'); }
+    finally { setBusy(false); }
+  };
+
+  return <section className="mb-6 rounded-2xl border border-primary/25 bg-card/65 p-5 shadow-md sm:p-6" data-testid="panel-master-api">
+    <div className="flex flex-col justify-between gap-4 lg:flex-row lg:items-start"><div><p className="font-mono text-[10px] uppercase tracking-[0.18em] text-primary">integração / IA</p><h2 className="mt-2 font-serif text-2xl font-bold text-foreground">API de consultas pessoais</h2><p className="mt-2 max-w-2xl text-xs leading-relaxed text-muted-foreground">Cada chave só pode consultar os dados do perfil ao qual foi vinculada. O limite abaixo vale por chave, por dia, no fuso escolhido.</p></div><span className="font-mono text-[10px] uppercase tracking-[0.12em] text-muted-foreground">docs/ai-api.md · OpenAPI</span></div>
+    <div className="mt-5 grid gap-3 md:grid-cols-[1fr_1fr_auto]"><label className="block"><span className="mb-1 block text-[11px] font-semibold text-muted-foreground">Consultas diárias padrão</span><input type="number" min="1" max="100000" value={limit} onChange={(event) => setLimit(event.target.value)} className="h-10 w-full rounded-lg border border-input bg-background/60 px-3 text-sm text-foreground" /></label><label className="block"><span className="mb-1 block text-[11px] font-semibold text-muted-foreground">Fuso horário</span><input value={timezone} onChange={(event) => setTimezone(event.target.value)} className="h-10 w-full rounded-lg border border-input bg-background/60 px-3 text-sm text-foreground" /></label><button onClick={() => void saveSettings()} disabled={busy} className="mt-auto h-10 rounded-lg bg-primary px-4 text-xs font-bold text-primary-foreground disabled:opacity-50">Salvar limite</button></div>
+    <div className="mt-6 border-t border-border pt-5"><div className="flex flex-col gap-3 md:flex-row md:items-end"><label className="block flex-1"><span className="mb-1 block text-[11px] font-semibold text-muted-foreground">Perfil da chave</span><select value={profileId} onChange={(event) => setProfileId(event.target.value)} className="h-10 w-full rounded-lg border border-input bg-background/60 px-3 text-sm text-foreground"><option value="">Selecione um perfil</option>{users.filter((item) => !item.deletedAt).map((item) => <option key={String(item.id)} value={String(item.id)}>{displayName(item)} · {item.email}</option>)}</select></label><label className="block flex-1"><span className="mb-1 block text-[11px] font-semibold text-muted-foreground">Nome da integração</span><input value={keyName} onChange={(event) => setKeyName(event.target.value)} className="h-10 w-full rounded-lg border border-input bg-background/60 px-3 text-sm text-foreground" /></label><button onClick={() => void createKey()} disabled={busy || !profileId} className="h-10 rounded-lg border border-primary/50 px-4 text-xs font-bold text-primary disabled:opacity-50">Criar chave</button></div></div>
+    {secret && <div className="mt-4 rounded-xl border border-chart-3/30 bg-chart-3/10 p-4"><p className="text-xs font-semibold text-chart-3">Copie esta chave agora; ela não será exibida novamente.</p><div className="mt-2 flex gap-2"><code className="min-w-0 flex-1 break-all rounded-lg bg-background/70 p-2 text-[11px] text-foreground">{secret}</code><button onClick={() => void navigator.clipboard?.writeText(secret)} className="shrink-0 rounded-lg border border-chart-3/40 px-3 text-xs font-bold text-chart-3">Copiar</button></div></div>}
+    {status && <p className="mt-4 text-xs text-primary" role="status">{status}</p>}
+    <div className="mt-5 space-y-2">{(payload?.keys || []).map((key) => <div key={key.id} className="flex flex-col gap-2 rounded-xl border border-border bg-background/25 p-3 sm:flex-row sm:items-center"><span className="min-w-0 flex-1"><strong className="block text-xs text-foreground">{key.name}</strong><span className="text-[11px] text-muted-foreground">{key.keyPrefix}... · {key.revokedAt ? 'revogada' : `último uso: ${formatDate(key.lastUsedAt, true)}`}</span></span><button onClick={() => void revoke(key.id)} disabled={busy || Boolean(key.revokedAt)} className="self-start rounded-lg border border-destructive/30 px-3 py-1.5 text-[10px] font-bold text-destructive disabled:opacity-40 sm:self-auto">Revogar</button></div>)}</div>
+  </section>;
 }
 
 function simulationLabel(simulation: Simulation) {
@@ -417,6 +485,7 @@ export default function Master() {
           <StatCard label="Em observação" value={blockedCount} icon={<UserRoundX className="h-4 w-4" />} accent="text-accent" testId="stat-blocked-users" />
           <StatCard label="Removidos" value={deletedCount} icon={<Trash2 className="h-4 w-4" />} accent="text-muted-foreground" testId="stat-deleted-users" />
         </div>
+        <ApiAccessPanel users={users} />
 
         {notice && (
           <div className={`mb-5 flex items-start gap-3 rounded-xl border px-4 py-3 text-sm ${notice.type === 'success' ? 'border-chart-3/30 bg-chart-3/10 text-chart-3' : 'border-destructive/30 bg-destructive/10 text-destructive'}`} role="status" data-testid="status-master-operation">

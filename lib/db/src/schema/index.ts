@@ -1,4 +1,4 @@
-import { boolean, integer, jsonb, numeric, pgTable, text, timestamp, uuid } from "drizzle-orm/pg-core";
+import { boolean, integer, jsonb, numeric, pgTable, text, timestamp, uuid, date, unique } from "drizzle-orm/pg-core";
 
 export const userProfiles = pgTable("user_profiles", {
   id: uuid("id").defaultRandom().primaryKey(),
@@ -33,3 +33,31 @@ export const simulations = pgTable("simulations", {
   result: jsonb("result").notNull(),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 });
+
+export const apiSettings = pgTable("api_settings", {
+  id: integer("id").primaryKey().default(1),
+  dailyLimit: integer("daily_limit").notNull().default(30),
+  timezone: text("timezone").notNull().default("America/Sao_Paulo"),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
+export const apiKeys = pgTable("api_keys", {
+  id: uuid("id").defaultRandom().primaryKey(),
+  profileId: uuid("profile_id").notNull().references(() => userProfiles.id),
+  name: text("name").notNull().default("Integração IA"),
+  keyPrefix: text("key_prefix").notNull(),
+  keyHash: text("key_hash").notNull().unique(),
+  dailyLimit: integer("daily_limit"),
+  revokedAt: timestamp("revoked_at", { withTimezone: true }),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  lastUsedAt: timestamp("last_used_at", { withTimezone: true }),
+});
+
+export const apiUsage = pgTable("api_usage", {
+  id: uuid("id").defaultRandom().primaryKey(),
+  apiKeyId: uuid("api_key_id").notNull().references(() => apiKeys.id),
+  usageDate: date("usage_date").notNull(),
+  count: integer("count").notNull().default(0),
+}, (table) => ({
+  apiUsageKey: unique().on(table.apiKeyId, table.usageDate),
+}));

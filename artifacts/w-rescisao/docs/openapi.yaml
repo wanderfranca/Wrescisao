@@ -1,0 +1,109 @@
+openapi: 3.0.3
+info:
+  title: W Rescisão - API de consultas pessoais
+  version: v1
+  description: API de leitura para um agente consultar os dados de rescisão do titular de uma chave.
+servers:
+  - url: https://SEU_DOMINIO/api
+security:
+  - bearerAuth: []
+paths:
+  /v1/me/rescisao:
+    get:
+      summary: Consulta perfil, empregos e simulações do titular
+      description: O titular é determinado exclusivamente pela chave Bearer. employmentId só filtra um emprego pertencente ao titular.
+      parameters:
+        - name: employmentId
+          in: query
+          required: false
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Dados persistidos do titular
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RescisaoResponse'
+        '401':
+          $ref: '#/components/responses/InvalidKey'
+        '429':
+          $ref: '#/components/responses/DailyLimit'
+  /v1/me/usage:
+    get:
+      summary: Consulta o consumo diário da chave
+      responses:
+        '200':
+          description: Limite e consumo atuais
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Usage'
+        '401':
+          $ref: '#/components/responses/InvalidKey'
+        '429':
+          $ref: '#/components/responses/DailyLimit'
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: WRescisaoApiKey
+  responses:
+    InvalidKey:
+      description: Chave ausente, inválida, revogada ou sem acesso
+    DailyLimit:
+      description: Limite diário atingido
+      headers:
+        Retry-After:
+          schema:
+            type: integer
+  schemas:
+    Usage:
+      type: object
+      required: [dailyLimit, usedToday, remainingToday, usageDate]
+      properties:
+        dailyLimit: { type: integer }
+        usedToday: { type: integer }
+        remainingToday: { type: integer }
+        usageDate: { type: string, format: date }
+    Employment:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        companyName: { type: string }
+        admission: { type: string, format: date }
+        currentFgtsBalance: { type: string }
+        hasFgtsLoan: { type: boolean }
+        fgtsBlockedAmount: { type: string }
+    Simulation:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        employmentId: { type: string, format: uuid, nullable: true }
+        createdAt: { type: string, format: date-time }
+        data: { type: object, additionalProperties: true }
+        result: { type: object, additionalProperties: true }
+    RescisaoResponse:
+      type: object
+      required: [apiVersion, generatedAt, usage, user, employments, simulations, disclaimer]
+      properties:
+        apiVersion: { type: string, example: v1 }
+        generatedAt: { type: string, format: date-time }
+        usage: { $ref: '#/components/schemas/Usage' }
+        user:
+          type: object
+          properties:
+            name: { type: string }
+            email: { type: string, format: email }
+            lastUpdatedAt: { type: string, format: date-time }
+        employment: { allOf: [{ $ref: '#/components/schemas/Employment' }], nullable: true }
+        employments:
+          type: array
+          items: { $ref: '#/components/schemas/Employment' }
+        latestSimulation: { allOf: [{ $ref: '#/components/schemas/Simulation' }], nullable: true }
+        simulations:
+          type: array
+          items: { $ref: '#/components/schemas/Simulation' }
+        disclaimer: { type: string }

@@ -1,7 +1,8 @@
 import { Router, type Request, type Response } from "express";
 import { clerkClient, getAuth } from "@clerk/express";
-import { and, desc, eq, isNull } from "drizzle-orm";
-import { db, employments, simulations, userProfiles } from "@workspace/db";
+import { and, desc, eq, isNull, sql } from "drizzle-orm";
+import { apiKeys, apiSettings, apiUsage, db, employments, simulations, userProfiles } from "@workspace/db";
+import { createApiKey } from "./api-access";
 
 const router = Router();
 
@@ -101,6 +102,48 @@ router.get("/master/users", requireAuth, requireMaster, async (_req, res) => {
   const jobs = await db.select().from(employments);
   const history = await db.select().from(simulations).orderBy(desc(simulations.createdAt));
   return res.json({ users, employments: jobs, simulations: history });
+});
+
+router.get("/master/api-settings", requireAuth, requireMaster, async (_req, res) => {
+  const settings = (await db.select().from(apiSettings).where(eq(apiSettings.id, 1)).limit(1))[0] ?? { id: 1, dailyLimit: 30, timezone: "America/Sao_Paulo" };
+  const keys = await db.select({
+    id: apiKeys.id,
+    profileId: apiKeys.profileId,
+    name: apiKeys.name,
+    keyPrefix: apiKeys.keyPrefix,
+    dailyLimit: apiKeys.dailyLimit,
+    revokedAt: apiKeys.revokedAt,
+    createdAt: apiKeys.createdAt,
+    lastUsedAt: apiKeys.lastUsedAt,
+  }).from(apiKeys).orderBy(sql`${apiKeys.createdAt} DESC`);
+  return res.json({ settings, keys });
+});
+
+router.patch("/master/api-settings", requireAuth, requireMaster, async (req, res) => {
+  const dailyLimit = Number(req.body?.dailyLimit);
+  const timezone = String(req.body?.timezone ?? "America/Sao_Paulo");
+  if (!Number.isInteger(dailyLimit) || dailyLimit < 1 || dailyLimit > 100000) return res.status(400).json({ error: "O limite diário deve ser um inteiro entre 1 e 100.000." });
+  try { new Intl.DateTimeFormat("en-CA", { timeZone: timezone }).format(); } catch { return res.status(400).json({ error: "Fuso horário inválido." }); }
+  const settings = (await db.insert(apiSettings).values({ id: 1, dailyLimit, timezone, updatedAt: new Date() }).onConflictDoUpdate({ target: apiSettings.id, set: { dailyLimit, timezone, updatedAt: new Date() } }).returning())[0];
+  return res.json({ settings });
+});
+
+router.post("/master/api-keys", requireAuth, requireMaster, async (req, res) => {
+  const profileId = String(req.body?.profileId ?? "");
+  const name = String(req.body?.name ?? "Integração IA").trim().slice(0, 80) || "Integração IA";
+  const dailyLimit = req.body?.dailyLimit == null || req.body.dailyLimit === "" ? null : Number(req.body.dailyLimit);
+  const profile = (await db.select().from(userProfiles).where(and(eq(userProfiles.id, profileId), isNull(userProfiles.deletedAt))).limit(1))[0];
+  if (!profile) return res.status(404).json({ error: "Perfil não encontrado." });
+  if (dailyLimit !== null && (!Number.isInteger(dailyLimit) || dailyLimit < 1 || dailyLimit > 100000)) return res.status(400).json({ error: "Limite individual inválido." });
+  const generated = createApiKey();
+  const key = (await db.insert(apiKeys).values({ profileId, name, dailyLimit, keyPrefix: generated.prefix, keyHash: generated.hash }).returning())[0];
+  return res.status(201).json({ key: { id: key.id, profileId: key.profileId, name: key.name, keyPrefix: key.keyPrefix, dailyLimit: key.dailyLimit, createdAt: key.createdAt }, secret: generated.secret, warning: "Guarde esta chave agora. Ela não será exibida novamente." });
+});
+
+router.delete("/master/api-keys/:id", requireAuth, requireMaster, async (req, res) => {
+  const key = (await db.update(apiKeys).set({ revokedAt: new Date() }).where(and(eq(apiKeys.id, String(req.params.id)), isNull(apiKeys.revokedAt))).returning())[0];
+  if (!key) return res.status(404).json({ error: "Chave não encontrada ou já revogada." });
+  return res.json({ message: "Chave revogada." });
 });
 
 router.patch("/master/users/:id", requireAuth, requireMaster, async (req, res) => {

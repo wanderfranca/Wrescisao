@@ -12,6 +12,11 @@ Calculadora client-side de rescisão trabalhista no regime CLT brasileiro.
 - Histórico opcional salvo apenas no `localStorage`.
 - PWA com manifest e cache offline após o primeiro acesso.
 - Nenhum login, backend, banco de dados ou dado pessoal solicitado.
+- API autenticada para integrações de IA, com chaves revogáveis e limite diário configurável pelo Master.
+
+## API para integração com IA
+
+A referência completa está em [`docs/ai-api.md`](docs/ai-api.md), com exemplos, regras de privacidade e instruções para agentes. O contrato OpenAPI está em [`docs/openapi.yaml`](docs/openapi.yaml). A API usa `Authorization: Bearer wr_live_...` e cada chave só pode consultar o perfil ao qual foi vinculada.
 
 ## Desenvolvimento
 
