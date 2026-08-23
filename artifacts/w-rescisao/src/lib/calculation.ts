@@ -43,6 +43,14 @@ export const reasonOptions: { value: Reason; title: string; description: string 
   { value: 'falecimento', title: 'Falecimento do empregado', description: 'Encerramento por falecimento.' },
 ];
 
+export const comparisonReasons: Reason[] = ['pedido', 'sem-justa', 'acordo', 'justa'];
+
+export type ScenarioComparison = {
+  reason: Reason;
+  title: string;
+  result: CalculationResult;
+};
+
 export function formatBRL(value: number) {
   return new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(value || 0);
 }
@@ -92,6 +100,18 @@ export function calculate(data: SimulationData): CalculationResult {
     confidence: data.includeFgts && data.variablePay === 0 ? 'boa' : 'aproximada',
     rows,
   };
+}
+
+export function compareScenarios(data: SimulationData): ScenarioComparison[] {
+  return comparisonReasons.map((reason) => {
+    const notice: Notice = reason === 'pedido' ? 'trabalhado' : reason === 'justa' ? 'nao-aplica' : 'indenizado';
+    const scenarioData = { ...data, reason, notice };
+    return {
+      reason,
+      title: reasonOptions.find((option) => option.value === reason)?.title ?? reason,
+      result: calculate(scenarioData),
+    };
+  });
 }
 
 export function initialSimulation(): SimulationData {
