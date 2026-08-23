@@ -408,3 +408,115 @@
 @keyframes rise-in { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: translateY(0); } }
 
 .focus-ring:focus-visible { outline: 2px solid hsl(var(--accent)); outline-offset: 3px; }
+
+[data-testid="button-print-result"] {
+  font-size: 0 !important;
+}
+
+[data-testid="button-print-result"]::after {
+  content: "Baixar PDF";
+  font-size: 0.75rem;
+}
+
+/* Relatório profissional: o navegador usa esta folha para "Salvar como PDF". */
+@media print {
+  @page {
+    size: A4;
+    margin: 16mm 15mm;
+  }
+
+  :root {
+    --background: 0 0% 100%;
+    --foreground: 222 44% 12%;
+    --card: 210 33% 98%;
+    --card-foreground: 222 44% 12%;
+    --border: 215 25% 84%;
+    --card-border: 215 25% 84%;
+    --muted-foreground: 215 16% 40%;
+    --primary: 188 85% 34%;
+    --primary-foreground: 0 0% 100%;
+    --accent: 256 55% 45%;
+    --accent-foreground: 0 0% 100%;
+    --secondary: 210 30% 95%;
+    --input: 215 25% 84%;
+  }
+
+  html, body, #root {
+    background: #fff !important;
+    color: #18243b !important;
+  }
+
+  body {
+    min-width: 0;
+    font-size: 11pt;
+  }
+
+  .grain::after,
+  button,
+  nav[aria-label="Etapas da simulação"] {
+    display: none !important;
+  }
+
+  .instrument-shell {
+    min-height: auto !important;
+    background: #fff !important;
+  }
+
+  .instrument-shell > header {
+    max-width: none;
+    padding: 0 0 7mm;
+    margin-bottom: 8mm;
+    border-bottom: 2px solid #28b6c8;
+  }
+
+  .instrument-shell > main {
+    max-width: none !important;
+    padding: 0 !important;
+  }
+
+  .rise-in,
+  .rise-in-delay {
+    animation: none !important;
+  }
+
+  .instrument-shell section {
+    box-shadow: none !important;
+    break-inside: avoid;
+  }
+
+  .instrument-shell section:first-of-type {
+    border: 1px solid #b8c5d4 !important;
+    border-radius: 12px !important;
+  }
+
+  .instrument-shell section:first-of-type > div:first-child {
+    background: #eaf9fb !important;
+    border-bottom: 1px solid #b8c5d4 !important;
+  }
+
+  .instrument-shell section:first-of-type > div:first-child p[data-testid="text-gross-total"] {
+    color: #122944 !important;
+    font-size: 25pt;
+    font-weight: 700;
+  }
+
+  .instrument-shell section:first-of-type > div:last-child {
+    background: #f2efff !important;
+    color: #30265f !important;
+    border-top: 1px solid #b8c5d4;
+  }
+
+  .instrument-shell section + div {
+    border-color: #b8c5d4 !important;
+    background: #f8fafc !important;
+    break-inside: avoid;
+  }
+
+  .instrument-shell p,
+  .instrument-shell span,
+  .instrument-shell strong {
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+  }
+
+}
