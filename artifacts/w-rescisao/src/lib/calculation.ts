@@ -43,7 +43,14 @@ export const reasonOptions: { value: Reason; title: string; description: string 
   { value: 'falecimento', title: 'Falecimento do empregado', description: 'Encerramento por falecimento.' },
 ];
 
-export const comparisonReasons: Reason[] = ['pedido', 'sem-justa', 'acordo', 'justa'];
+export const comparisonReasons = ['pedido', 'sem-justa', 'acordo', 'justa'] as const satisfies readonly Reason[];
+
+const comparisonTitles: Record<(typeof comparisonReasons)[number], string> = {
+  pedido: 'Pedido de demissão',
+  'sem-justa': 'Dispensa sem justa causa',
+  acordo: 'Acordo entre as partes',
+  justa: 'Justa causa',
+};
 
 export type ScenarioComparison = {
   reason: Reason;
@@ -108,7 +115,7 @@ export function compareScenarios(data: SimulationData): ScenarioComparison[] {
     const scenarioData = { ...data, reason, notice };
     return {
       reason,
-      title: reasonOptions.find((option) => option.value === reason)?.title ?? reason,
+      title: comparisonTitles[reason],
       result: calculate(scenarioData),
     };
   });
