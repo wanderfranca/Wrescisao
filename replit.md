@@ -1,45 +1,23 @@
-# [Project name]
+# W Rescisão
 
-_Replace the heading above with the project's name, and this line with one sentence describing what this app does for users._
+Simulador educativo de rescisão trabalhista no regime CLT brasileiro.
 
-## Run & Operate
+## Executar
 
-- `pnpm --filter @workspace/api-server run dev` — run the API server (port 5000)
-- `pnpm run typecheck` — full typecheck across all packages
-- `pnpm run build` — typecheck + build all packages
-- `pnpm --filter @workspace/api-spec run codegen` — regenerate API hooks and Zod schemas from the OpenAPI spec
-- `pnpm --filter @workspace/db run push` — push DB schema changes (dev only)
-- Required env: `DATABASE_URL` — Postgres connection string
+- `pnpm --filter @workspace/w-rescisao run dev` — inicia o aplicativo.
+- `pnpm --filter @workspace/w-rescisao run typecheck` — verifica os tipos.
+- `PORT=5173 BASE_PATH=/ pnpm --filter @workspace/w-rescisao run build` — gera a versão estática.
 
-## Stack
+## Estrutura
 
-- pnpm workspaces, Node.js 24, TypeScript 5.9
-- API: Express 5
-- DB: PostgreSQL + Drizzle ORM
-- Validation: Zod (`zod/v4`), `drizzle-zod`
-- API codegen: Orval (from OpenAPI spec)
-- Build: esbuild (CJS bundle)
+- `artifacts/w-rescisao/src/lib/calculation.ts` — regras e cálculos locais.
+- `artifacts/w-rescisao/src/pages/home.tsx` — fluxo principal e telas.
+- `artifacts/w-rescisao/src/components/` — componentes reutilizáveis.
+- `artifacts/w-rescisao/public/` — manifest, favicon e cache offline.
 
-## Where things live
+## Decisões do produto
 
-_Populate as you build — short repo map plus pointers to the source-of-truth file for DB schema, API contracts, theme files, etc._
-
-## Architecture decisions
-
-_Populate as you build — non-obvious choices a reader couldn't infer from the code (3-5 bullets)._
-
-## Product
-
-_Describe the high-level user-facing capabilities of this app once they exist._
-
-## User preferences
-
-_Populate as you build — explicit user instructions worth remembering across sessions._
-
-## Gotchas
-
-_Populate as you build — sharp edges, "always run X before Y" rules._
-
-## Pointers
-
-- See the `pnpm-workspace` skill for workspace structure, TypeScript setup, and package details
+- O cálculo é executado no navegador, sem login, cadastro ou envio de dados.
+- O histórico e o rascunho usam apenas o armazenamento local do navegador.
+- A multa do FGTS é exibida separadamente do total das verbas.
+- O resultado é uma estimativa educativa e não substitui orientação profissional.
