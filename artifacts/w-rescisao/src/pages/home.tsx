@@ -2,7 +2,7 @@ import { useEffect, useState, type ReactNode } from 'react';
 import { useAuth, useUser } from '@clerk/react';
 import { Link } from 'wouter';
 import { ArrowLeft, ArrowRight, Check, ChevronDown, CircleHelp, Coins, FileText, History, Info, LayoutGrid, LoaderCircle, LockKeyhole, Minus, Plus, Printer, RotateCcw, Scale, Share2, WalletCards } from 'lucide-react';
-import { Brand, PrivacyNote } from '@/components/brand';
+import { Brand, PrivacyNote, ThemeToggle } from '@/components/brand';
 import { CurrencyInput, Field, Help, Input, Toggle } from '@/components/form-fields';
 import { Stepper } from '@/components/stepper';
 import { calculate, compareScenarios, formatBRL, formatDateBR, initialSimulation, reasonOptions, type CalculationResult, type Reason, type ScenarioComparison, type SimulationData } from '@/lib/calculation';
@@ -101,12 +101,12 @@ export default function Home() {
   return <Simulator data={data} step={step} errors={errors} update={update} onBack={goBack} onNext={goNext} />;
 }
 
-function TopBar({ back, onBack, label = 'estimativa pessoal' }: { back?: boolean; onBack?: () => void; label?: string }) {
+function TopBar({ back, onBack, label }: { back?: boolean; onBack?: () => void; label?: string }) {
   const { isSignedIn } = useAuth();
   const { user } = useUser();
   return <header className="mx-auto flex w-full max-w-6xl items-center justify-between px-5 py-5 sm:px-8">
-    <div className="flex items-center gap-3">{back && <button onClick={onBack} aria-label="Voltar" data-testid="button-back" className="focus-ring mr-1 rounded-lg p-1.5 text-muted-foreground hover:bg-secondary hover:text-foreground"><ArrowLeft className="h-4 w-4" /></button>}<Brand /></div>
-    <div className="flex items-center gap-3"><span className="hidden rounded-full border border-border px-3 py-1.5 font-mono text-[10px] uppercase tracking-[.14em] text-muted-foreground sm:block">{label}</span>{isSignedIn ? <Link href="/conta" className="rounded-lg border border-primary/40 px-3 py-2 text-xs font-semibold text-primary hover:bg-primary/10">{user?.firstName || 'Minha conta'}</Link> : <div className="flex items-center gap-2"><Link href="/sign-in" className="text-xs font-semibold text-muted-foreground hover:text-foreground">Entrar</Link><Link href="/sign-up" className="rounded-lg border border-primary/40 px-3 py-2 text-xs font-semibold text-primary hover:bg-primary/10">Criar conta</Link></div>}</div>
+    <div className="flex items-center gap-3">{back && <button onClick={onBack} aria-label="Voltar" data-testid="button-back" className="focus-ring mr-1 rounded-lg p-1.5 text-muted-foreground hover:bg-secondary hover:text-foreground"><ArrowLeft className="h-4 w-4" /></button>}<Link href="/" aria-label="Voltar ao início" className="rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50"><Brand /></Link></div>
+    <div className="flex items-center gap-2">{label && label !== 'estimativa concluída' && <span className="hidden rounded-full border border-border px-3 py-1.5 font-mono text-[10px] uppercase tracking-[.14em] text-muted-foreground sm:block">{label}</span>}<ThemeToggle />{isSignedIn ? <Link href="/conta" className="rounded-lg border border-primary/40 px-3 py-2 text-xs font-semibold text-primary hover:bg-primary/10">{user?.firstName || 'Minha conta'}</Link> : <div className="flex items-center gap-2"><Link href="/sign-in" className="text-xs font-semibold text-muted-foreground hover:text-foreground">Entrar</Link><Link href="/sign-up" className="rounded-lg border border-primary/40 px-3 py-2 text-xs font-semibold text-primary hover:bg-primary/10">Criar conta</Link></div>}</div>
   </header>;
 }
 

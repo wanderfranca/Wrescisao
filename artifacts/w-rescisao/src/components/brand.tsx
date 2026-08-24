@@ -1,4 +1,6 @@
-import { ArrowUpRight, ShieldCheck } from 'lucide-react';
+import { ArrowUpRight, Moon, ShieldCheck, Sun } from 'lucide-react';
+import { useEffect, useState } from 'react';
+import { useTheme } from 'next-themes';
 
 export function Brand({ compact = false }: { compact?: boolean }) {
   return (
@@ -20,6 +22,23 @@ export function Brand({ compact = false }: { compact?: boolean }) {
       {!compact && <div><div className="font-serif text-[15px] font-bold tracking-tight text-foreground">WRescisão</div><div className="font-mono text-[9px] uppercase tracking-[.16em] text-muted-foreground">clareza no fim do contrato</div></div>}
     </div>
   );
+}
+
+export function ThemeToggle() {
+  const { resolvedTheme, setTheme } = useTheme();
+  const [mounted, setMounted] = useState(false);
+  useEffect(() => setMounted(true), []);
+  const isDark = mounted ? resolvedTheme !== 'light' : true;
+  return <button
+    type="button"
+    onClick={() => setTheme(isDark ? 'light' : 'dark')}
+    aria-label={isDark ? 'Ativar tema claro' : 'Ativar tema escuro'}
+    title={isDark ? 'Tema claro' : 'Tema escuro'}
+    className="focus-ring inline-flex h-9 w-9 items-center justify-center rounded-lg border border-border text-muted-foreground transition-colors hover:border-primary/40 hover:bg-secondary hover:text-foreground"
+    data-testid="button-theme-toggle"
+  >
+    {isDark ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
+  </button>;
 }
 
 export function PrivacyNote({ subtle = false }: { subtle?: boolean }) {
