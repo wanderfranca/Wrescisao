@@ -29,4 +29,4 @@ PORT=5173 BASE_PATH=/ pnpm --filter @workspace/w-rescisao run build
 
 ## Aviso importante
 
-O resultado é uma simulação educativa e não substitui o cálculo oficial do empregador, contador, profissional de Departamento Pessoal, advogado ou órgãos competentes. Convenções coletivas, remuneração variável, decisões judiciais e particularidades contratuais podem alterar os valores.
+O site W RESCISÃO é um serviço gratuito de referência e verificação de cálculos. Não substitui um profissional habilitado. Ao utilizá-lo, você o faz por sua conta e risco, e reconhece que não nos responsabilizamos por danos resultantes dessa utilização.
