@@ -246,6 +246,15 @@
   --shadow-2xl: 0px 2px 0px 0px hsl(202.8169 89.1213% 53.1373% / 0);
 }
 
+/* Aviso legal: mantém contraste e leitura confortável em ambos os temas. */
+main > div.mt-4.rounded-xl.border-accent\/30.bg-accent\/5.p-4.text-center > p:last-child {
+  color: hsl(var(--foreground) / 0.82);
+  font-size: 0.75rem;
+  font-weight: 500;
+  letter-spacing: 0.005em;
+  line-height: 1.65;
+}
+
 @layer base {
   * {
     @apply border-border;
