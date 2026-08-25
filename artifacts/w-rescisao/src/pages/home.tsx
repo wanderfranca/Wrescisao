@@ -223,7 +223,7 @@ function Result({ data, result, onNew, onHome, onCompare }: { data: SimulationDa
 }
 
 function ResultRow({ label, value, muted }: { label: string; value: number; muted?: boolean }) {
-  return <div className={`flex items-center justify-between gap-4 text-sm ${muted ? 'opacity-45' : ''}`}><span className="text-muted-foreground">{label}</span><span className="font-mono text-foreground">{formatBRL(value)}</span></div>;
+  return <div className={`flex items-center gap-3 text-sm ${muted ? 'opacity-45' : ''}`}><span className="shrink-0 text-muted-foreground">{label}</span><span aria-hidden="true" className="min-w-4 flex-1 border-b border-dotted border-muted-foreground/35" /><span className="shrink-0 font-mono text-foreground">{formatBRL(value)}</span></div>;
 }
 
 function Memory({ result, open, onToggle }: { result: CalculationResult; open: boolean; onToggle: () => void }) {
