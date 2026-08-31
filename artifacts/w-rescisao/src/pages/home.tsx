@@ -34,7 +34,7 @@ function readDraft(): Draft | null {
 
 export default function Home() {
   const { isSignedIn } = useAuth();
-  const [screen, setScreen] = useState<Screen>(() => readDraft()?.screen || 'home');
+  const [screen, setScreen] = useState<Screen>(() => readDraft()?.screen || 'simulator');
   const [step, setStep] = useState(() => readDraft()?.step || 0);
   const [data, setData] = useState<SimulationData>(() => readDraft()?.data || initialSimulation());
   const [result, setResult] = useState<CalculationResult | null>(() => readDraft()?.result || null);
